@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>PXL8 - Image Dithering Tool</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="stylesheet" href="css/styles.css" />
+    </head>
+    <body>
+        <div class="page-wrapper">
+            <!-- Loading Snake -->
+            <div class="loading-snake" id="loadingSpinner">
+                <div class="snake-game" id="snakeGame"></div>
+                <div class="snake-text">PROCESSING...</div>
+            </div>
+
+            <!-- Main Layout -->
+            <div class="layout-container">
+                <!-- Sidebar Controls -->
+                <aside class="sidebar">
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ UPLOAD ]</div>
+                        <div id="uploadZone" class="upload-zone">
+                            <div style="font-size: 24px; margin-bottom: 10px">
+                                [ + ]
+                            </div>
+                            <p style="font-size: 11px">DRAG & DROP OR CLICK</p>
+                            <input
+                                type="file"
+                                id="fileInput"
+                                accept="image/*"
+                                style="display: none"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Download -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ EXPORT ]</div>
+                        <div
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr 1fr;
+                                gap: 10px;
+                            "
+                        >
+                            <button id="downloadImage" class="btn">
+                                SAVE PNG
+                            </button>
+                            <button
+                                id="downloadText"
+                                class="btn"
+                                style="display: none"
+                            >
+                                SAVE TXT
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ OUTPUT MODE ]</div>
+                        <select id="outputMode">
+                            <option value="image">IMAGE DITHERING</option>
+                            <option value="pattern">PATTERN DITHERING</option>
+                            <option value="halftone">HALFTONE DOTS</option>
+                            <option value="stipple">STIPPLE PATTERN</option>
+                            <option value="ascii">ASCII ART</option>
+                        </select>
+                    </div>
+
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ ALGORITHM ]</div>
+                        <select id="algorithm">
+                            <option value="floyd-steinberg">
+                                FLOYD-STEINBERG
+                            </option>
+                            <option value="atkinson">ATKINSON</option>
+                            <option value="bayer-2x2">BAYER 2×2</option>
+                            <option value="bayer-4x4">BAYER 4×4</option>
+                            <option value="bayer-8x8">BAYER 8×8</option>
+                            <option value="threshold">THRESHOLD</option>
+                        </select>
+                    </div>
+
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ PALETTE ]</div>
+                        <select id="palette">
+                            <option value="bw">MONOCHROME (B&W)</option>
+                            <option value="gray-4">GRAYSCALE 4</option>
+                            <option value="gray-8">GRAYSCALE 8</option>
+                            <option value="gray-16">GRAYSCALE 16</option>
+                            <option value="gameboy">GAME BOY</option>
+                            <option value="cga">CGA (16 COLORS)</option>
+                        </select>
+                    </div>
+
+                    <!-- ASCII Controls -->
+                    <div
+                        class="terminal-box"
+                        id="asciiControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">[ ASCII SETTINGS ]</div>
+                        <div class="control-group">
+                            <label class="control-label">CHARACTER SET</label>
+                            <select id="charSet">
+                                <option value="standard">STANDARD ASCII</option>
+                                <option value="blocks">BLOCK CHARACTERS</option>
+                                <option value="dots">DOT PATTERNS</option>
+                                <option value="binary">BINARY (0,1)</option>
+                                <option value="braille">
+                                    BRAILLE PATTERNS
+                                </option>
+                            </select>
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the size of ASCII characters in the output. Smaller values create denser, more detailed art but with more characters. Larger values are easier to read but less detailed."
+                                >FONT SIZE</span
+                            >
+                            <input
+                                type="number"
+                                id="fontSizeInput"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="fontSize"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Halftone Controls -->
+                    <div
+                        class="terminal-box"
+                        id="halftoneControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">
+                            [ HALFTONE SETTINGS ]
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Sets the size of halftone dots. Larger dots create a bold, vintage print effect. Smaller dots produce finer detail similar to newspaper printing."
+                                >DOT SIZE</span
+                            >
+                            <input
+                                type="number"
+                                id="halftoneDotSize"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="halftoneDotSizeSlider"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Stipple Controls -->
+                    <div
+                        class="terminal-box"
+                        id="stippleControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">
+                            [ STIPPLE SETTINGS ]
+                        </div>
+
+                        <div style="margin-bottom: 14px">
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    font-size: 11px;
+                                    color: var(--text-secondary);
+                                    cursor: pointer;
+                                "
+                            >
+                                <input type="checkbox" id="stippleAdaptive" />
+                                ADAPTIVE DOT SIZE
+                            </label>
+                        </div>
+
+                        <div class="adjustment-row" id="stippleDotSizeRow">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Sets manual stipple dot size. Disabled when adaptive mode is on. Larger dots create bolder stippling, smaller dots give a finer pointillist effect."
+                                >DOT SIZE</span
+                            >
+                            <input
+                                type="number"
+                                id="stippleDotSize"
+                                min="1"
+                                max="10"
+                                value="2"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="stippleDotSizeSlider"
+                                min="1"
+                                max="10"
+                                value="2"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the distance between stipple dots. Smaller spacing creates dense, heavily dotted areas. Larger spacing gives a more sparse, airy stipple pattern."
+                                >SPACING</span
+                            >
+                            <input
+                                type="number"
+                                id="stippleSpacing"
+                                min="2"
+                                max="20"
+                                value="4"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="stippleSpacingSlider"
+                                min="2"
+                                max="20"
+                                value="4"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls how many dots are placed. 100% places dots at full probability, lower values create a more sparse, sketchy stipple effect with fewer dots."
+                                >DENSITY</span
+                            >
+                            <input
+                                type="number"
+                                id="stippleDensity"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="stippleDensitySlider"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Pattern Dithering Controls -->
+                    <div
+                        class="terminal-box"
+                        id="patternControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">
+                            [ PATTERN SETTINGS ]
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">PATTERN TYPE</label>
+                            <select id="patternType">
+                                <option value="mixed">MIXED (AUTO)</option>
+                                <option value="horizontal">
+                                    HORIZONTAL LINES
+                                </option>
+                                <option value="vertical">VERTICAL LINES</option>
+                                <option value="checkerboard">
+                                    CHECKERBOARD
+                                </option>
+                                <option value="dots">DOTS</option>
+                                <option value="crosshatch">CROSSHATCH</option>
+                                <option value="diagonal">DIAGONAL</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Image Scale -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ IMAGE SCALE ]</div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Reduce image dimensions before processing. Lower values = smaller file size, faster processing, and fewer ASCII characters. Particularly useful for ASCII art output."
+                            >
+                                SCALE %
+                            </span>
+                            <div class="adjustment-input-group">
+                                <input
+                                    type="number"
+                                    id="imageScaleInput"
+                                    min="10"
+                                    max="100"
+                                    value="100"
+                                    class="adjustment-value"
+                                />
+                                <input
+                                    type="range"
+                                    id="imageScale"
+                                    min="10"
+                                    max="100"
+                                    value="100"
+                                    class="slider"
+                                    style="flex: 1"
+                                />
+                            </div>
+                        </div>
+                        <div
+                            style="
+                                font-size: 9px;
+                                color: var(--text-secondary);
+                                margin-top: 8px;
+                                text-align: center;
+                            "
+                        >
+                            Reduce image size for faster processing & smaller
+                            ASCII output
+                        </div>
+                    </div>
+
+                    <!-- Adjustments -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ ADJUSTMENTS ]</div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: flex-end;
+                                margin-bottom: 12px;
+                            "
+                        >
+                            <button id="resetBtn" class="btn btn-small">
+                                RESET
+                            </button>
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the intensity of the dithering effect. Higher values produce stronger dithering patterns, while lower values create a more subtle blend."
+                                >STRENGTH</span
+                            >
+                            <input
+                                type="number"
+                                id="strengthInput"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="strength"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Adjusts overall image brightness. Negative values darken the image, positive values lighten it. Useful for improving detail visibility in dark or bright images."
+                                >BRIGHTNESS</span
+                            >
+                            <input
+                                type="number"
+                                id="brightnessInput"
+                                min="-100"
+                                max="100"
+                                value="0"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="brightness"
+                                min="-100"
+                                max="100"
+                                value="0"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the difference between light and dark areas. Values above 100 increase contrast for sharper edges, values below 100 reduce contrast for softer transitions."
+                                >CONTRAST</span
+                            >
+                            <input
+                                type="number"
+                                id="contrastInput"
+                                min="0"
+                                max="200"
+                                value="100"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="contrast"
+                                min="0"
+                                max="200"
+                                value="100"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Sets the cutoff point between black and white for threshold dithering. Lower values create more black pixels, higher values create more white pixels. Only affects threshold algorithm."
+                                >THRESHOLD</span
+                            >
+                            <input
+                                type="number"
+                                id="thresholdInput"
+                                min="0"
+                                max="255"
+                                value="127"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="threshold"
+                                min="0"
+                                max="255"
+                                value="127"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ OPTIONS ]</div>
+                        <div style="display: flex; gap: 24px; font-size: 11px">
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    cursor: pointer;
+                                "
+                            >
+                                <span
+                                    class="tooltip"
+                                    data-tooltip="Swap black and white colors in the output. Useful for creating negative effects or improving readability on different backgrounds."
+                                    >INVERT</span
+                                >
+                                <input type="checkbox" id="invert" />
+                            </label>
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    cursor: pointer;
+                                "
+                            >
+                                <span
+                                    class="tooltip"
+                                    data-tooltip="Automatically scale images larger than 1200px to improve performance. Disable if you need to process very large images at full resolution."
+                                    >AUTO-SCALE</span
+                                >
+                                <input type="checkbox" id="autoScale" checked />
+                            </label>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main Content Area with Header -->
+                <div class="main-area">
+                    <!-- Header -->
+                    <div class="header">
+                        <pre class="ascii-logo glow">
+██████╗ ██╗  ██╗██╗      █████╗
+██╔══██╗╚██╗██╔╝██║     ██╔══██╗
+██████╔╝ ╚███╔╝ ██║     ╚█████╔╝
+██╔═══╝  ██╔██╗ ██║     ██╔══██╗
+██║     ██╔╝ ██╗███████╗╚█████╔╝
+╚═╝     ╚═╝  ╚═╝╚══════╝ ╚════╝</pre
+                        >
+                        <div class="tagline">8-bit soul in a modern world</div>
+                    </div>
+
+                    <!-- Main Content -->
+                    <main class="main-content">
+                        <div id="previewContainer" style="display: none">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div>
+                                    <div
+                                        style="
+                                            color: var(--text-secondary);
+                                            font-size: 10px;
+                                            margin-bottom: 8px;
+                                            letter-spacing: 1px;
+                                        "
+                                    >
+                                        [ ORIGINAL ]
+                                    </div>
+                                    <div class="canvas-container">
+                                        <canvas id="originalCanvas"></canvas>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div
+                                        style="
+                                            color: var(--text-secondary);
+                                            font-size: 10px;
+                                            margin-bottom: 8px;
+                                            letter-spacing: 1px;
+                                        "
+                                    >
+                                        [ OUTPUT ]
+                                    </div>
+                                    <div class="canvas-container">
+                                        <canvas id="outputCanvas"></canvas>
+                                        <div
+                                            id="asciiOutput"
+                                            class="ascii-output"
+                                            style="display: none"
+                                        ></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            id="welcomeMessage"
+                            style="
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                justify-content: center;
+                                height: 100%;
+                                text-align: center;
+                            "
+                        >
+                            <canvas
+                                id="cubeCanvas"
+                                style="
+                                    width: 350px;
+                                    height: 350px;
+                                    margin-bottom: 20px;
+                                "
+                            ></canvas>
+                            <h2
+                                style="
+                                    font-size: 20px;
+                                    margin: 20px 0;
+                                    letter-spacing: 2px;
+                                "
+                            >
+                                [ PXL8 ]
+                            </h2>
+                            <p
+                                style="
+                                    color: var(--text-secondary);
+                                    font-size: 12px;
+                                    margin-bottom: 8px;
+                                "
+                            >
+                                UPLOAD AN IMAGE TO BEGIN
+                            </p>
+                            <p
+                                style="
+                                    color: var(--text-secondary);
+                                    font-size: 10px;
+                                    font-style: italic;
+                                    letter-spacing: 1px;
+                                "
+                            >
+                                PIXEL PERFECT DITHERING
+                            </p>
+                        </div>
+                    </main>
+                </div>
+            </div>
+        </div>
+        <!-- .page-wrapper -->
+
+        <!-- JavaScript Modules -->
+        <script type="module" src="js/main.js"></script>
+        <script type="module">
+            import { WireframeCube } from "./js/cube.js";
+            import { setASCIILogo } from "./js/ascii-loader.js";
+
+            // Initialize on page load
+            window.addEventListener("DOMContentLoaded", () => {
+                // Load wireframe cube
+                new WireframeCube("cubeCanvas");
+
+                // Load PXL8 logo from external file
+                setASCIILogo(".ascii-logo", "pxl8-logo.txt");
+            });
+        </script>
+    </body>
+</html>

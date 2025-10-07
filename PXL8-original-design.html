@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<!-- saved from url=(0045)file:///private/tmp/dithering-tool/index.html -->
+<html lang="en">
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>PXL8 - Retro Image Dithering Tool</title>
+        <script src="./PXL8 - Retro Image Dithering Tool_files/saved_resource"></script>
+        <style>
+            @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700&display=swap");
+
+            :root {
+                --bg-primary: #0a0a0a;
+                --bg-secondary: #1a1a1a;
+                --text-primary: #00ff00;
+                --text-secondary: #00aa00;
+                --accent: #00ff00;
+                --border: #00ff00;
+                --border-dim: #004400;
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            html {
+                overflow: hidden !important;
+                height: 100vh;
+                width: 100vw;
+                position: fixed;
+                top: 0;
+                left: 0;
+            }
+
+            body {
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                background-color: var(--bg-primary);
+                color: var(--text-primary);
+                overflow: hidden !important;
+                height: 100vh;
+                width: 100vw;
+                margin: 0;
+                padding: 0;
+                position: fixed;
+                top: 0;
+                left: 0;
+                background-image: repeating-linear-gradient(
+                        0deg,
+                        transparent,
+                        transparent 2px,
+                        rgba(0, 255, 0, 0.03) 2px,
+                        rgba(0, 255, 0, 0.03) 4px
+                    ),
+                    radial-gradient(
+                        ellipse at center,
+                        rgba(0, 255, 0, 0.05) 0%,
+                        transparent 70%
+                    );
+            }
+
+            /* Terminal Box Component */
+            .terminal-box {
+                border: 2px solid var(--border-dim);
+                background: var(--bg-secondary);
+                position: relative;
+                padding: 20px;
+                margin-bottom: 16px;
+            }
+
+            .terminal-box::before {
+                content: "┌" attr(data-title) "┐";
+                position: absolute;
+                top: -12px;
+                left: 10px;
+                background: var(--bg-primary);
+                padding: 0 8px;
+                font-size: 11px;
+                color: var(--text-secondary);
+                letter-spacing: 0px;
+            }
+
+            .terminal-box-title {
+                position: absolute;
+                top: -12px;
+                left: 10px;
+                background: var(--bg-primary);
+                padding: 0 8px;
+                font-size: 12px;
+                color: var(--text-secondary);
+            }
+
+            /* Header */
+            .header {
+                background: linear-gradient(
+                    180deg,
+                    var(--bg-secondary) 0%,
+                    rgba(26, 26, 26, 0.8) 100%
+                );
+                border-bottom: 2px solid var(--border-dim);
+                padding: 20px;
+                text-align: center;
+                position: relative;
+                overflow: hidden;
+                box-shadow: inset 0 -20px 40px rgba(0, 0, 0, 0.3);
+                height: 140px;
+                flex-shrink: 0;
+            }
+
+            .header::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: radial-gradient(
+                        circle at 50% 50%,
+                        rgba(0, 255, 0, 0.08) 0%,
+                        transparent 60%
+                    ),
+                    repeating-linear-gradient(
+                        90deg,
+                        transparent,
+                        transparent 2px,
+                        rgba(0, 255, 0, 0.015) 2px,
+                        rgba(0, 255, 0, 0.015) 4px
+                    );
+                pointer-events: none;
+                animation: headerPulse 4s ease-in-out infinite;
+            }
+
+            @keyframes headerPulse {
+                0%,
+                100% {
+                    opacity: 0.5;
+                }
+                50% {
+                    opacity: 1;
+                }
+            }
+
+            .ascii-logo {
+                font-size: 11px;
+                line-height: 1.15;
+                color: var(--accent);
+                font-weight: bold;
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                text-shadow: 0 0 10px var(--accent),
+                    0 0 20px rgba(0, 255, 0, 0.6), 0 0 30px rgba(0, 255, 0, 0.4);
+                white-space: pre;
+                display: block;
+                letter-spacing: 0;
+                position: relative;
+                z-index: 1;
+                margin: 0 auto;
+                width: fit-content;
+            }
+
+            .tagline {
+                color: var(--text-secondary);
+                font-size: 11px;
+                margin-top: 15px;
+                letter-spacing: 4px;
+                position: relative;
+                z-index: 1;
+                text-transform: uppercase;
+                font-weight: 500;
+            }
+
+            /* Controls */
+            .control-group {
+                margin-bottom: 14px;
+            }
+
+            .control-label {
+                display: block;
+                margin-bottom: 6px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                color: var(--text-secondary);
+                font-weight: 500;
+            }
+
+            select,
+            input[type="text"],
+            input[type="number"] {
+                width: 100%;
+                padding: 10px;
+                background: var(--bg-primary);
+                border: 1px solid var(--border-dim);
+                color: var(--text-primary);
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                font-size: 13px;
+                cursor: pointer;
+            }
+
+            /* Custom Select Dropdown */
+            select {
+                appearance: none;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ctext x='0' y='10' fill='%2300ff00' font-family='monospace' font-size='12'%3E▼%3C/text%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 10px center;
+                padding-right: 35px;
+            }
+
+            select:focus,
+            input:focus {
+                outline: none;
+                border-color: var(--accent);
+                box-shadow: 0 0 8px rgba(0, 255, 0, 0.4);
+            }
+
+            select:hover {
+                border-color: var(--accent);
+                box-shadow: 0 0 5px rgba(0, 255, 0, 0.2);
+            }
+
+            /* Custom Number Input Spinners */
+            input[type="number"]::-webkit-inner-spin-button,
+            input[type="number"]::-webkit-outer-spin-button {
+                opacity: 1;
+                width: 20px;
+                height: 100%;
+                cursor: pointer;
+                background: var(--border-dim);
+                border-left: 1px solid var(--border-dim);
+                color: var(--accent);
+            }
+
+            input[type="number"] {
+                -moz-appearance: textfield;
+            }
+
+            /* Slider */
+            .slider {
+                -webkit-appearance: none;
+                width: 100%;
+                height: 4px;
+                background: var(--border-dim);
+                outline: none;
+            }
+
+            .slider::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                width: 16px;
+                height: 16px;
+                background: var(--accent);
+                cursor: pointer;
+                box-shadow: 0 0 5px var(--accent);
+            }
+
+            .slider::-moz-range-thumb {
+                width: 16px;
+                height: 16px;
+                background: var(--accent);
+                cursor: pointer;
+                border: none;
+                box-shadow: 0 0 5px var(--accent);
+            }
+
+            /* Adjustment Controls */
+            .adjustment-row {
+                display: grid;
+                grid-template-columns: 85px 70px 1fr;
+                gap: 8px;
+                align-items: center;
+                margin-bottom: 10px;
+            }
+
+            .adjustment-label {
+                font-size: 11px;
+                color: var(--text-secondary);
+                text-transform: uppercase;
+                font-weight: 500;
+            }
+
+            .adjustment-value {
+                width: 100%;
+                padding: 6px 8px;
+                background: var(--bg-primary);
+                border: 1px solid var(--border-dim);
+                color: var(--accent);
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                font-size: 12px;
+                text-align: center;
+                font-weight: 600;
+            }
+
+            /* Buttons */
+            .btn {
+                background: var(--bg-primary);
+                border: 2px solid var(--border-dim);
+                color: var(--text-primary);
+                padding: 10px 18px;
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                font-size: 12px;
+                cursor: pointer;
+                transition: all 0.2s;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                font-weight: 600;
+            }
+
+            .btn:hover {
+                border-color: var(--accent);
+                box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+                background: rgba(0, 255, 0, 0.05);
+            }
+
+            .btn-small {
+                padding: 6px 14px;
+                font-size: 11px;
+            }
+
+            /* Custom Checkboxes */
+            input[type="checkbox"] {
+                appearance: none;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                width: auto;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                cursor: pointer;
+                position: relative;
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                display: inline-block;
+                vertical-align: middle;
+            }
+
+            input[type="checkbox"]::before {
+                content: "[ ]";
+                color: var(--text-secondary);
+                font-size: 13px;
+                line-height: 1;
+                transition: all 0.15s ease;
+                white-space: nowrap;
+                display: inline-block;
+            }
+
+            input[type="checkbox"]:checked::before {
+                content: "[X]";
+                color: var(--accent);
+                text-shadow: 0 0 8px var(--accent);
+            }
+
+            input[type="checkbox"]:hover::before {
+                color: var(--accent);
+                text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+            }
+
+            input[type="checkbox"]:focus {
+                outline: none;
+            }
+
+            /* Upload Zone */
+            .upload-zone {
+                border: 2px dashed var(--border-dim);
+                padding: 40px 20px;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.3s;
+                background: var(--bg-primary);
+            }
+
+            .upload-zone:hover {
+                border-color: var(--accent);
+                background: rgba(0, 255, 0, 0.05);
+            }
+
+            /* Canvas Container */
+            .canvas-container {
+                background: var(--bg-secondary);
+                border: 1px solid var(--border-dim);
+                overflow: auto;
+                min-height: 400px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 12px;
+            }
+
+            canvas {
+                max-width: 100%;
+                height: auto;
+                image-rendering: pixelated;
+            }
+
+            .ascii-output {
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                line-height: 1;
+                white-space: pre;
+                overflow: auto;
+                color: var(--text-primary);
+            }
+
+            /* Main Layout Container */
+            .layout-container {
+                height: calc(100vh - 140px);
+                display: flex;
+                flex-direction: row;
+                overflow: hidden !important;
+                flex: 1;
+            }
+
+            /* Sidebar */
+            .sidebar {
+                height: 100%;
+                overflow-x: hidden;
+                overflow-y: auto;
+                padding: 20px;
+                background: var(--bg-primary);
+                border-right: 2px solid var(--border-dim);
+                width: 380px;
+                flex-shrink: 0;
+                scrollbar-width: thin;
+            }
+
+            .main-content {
+                height: 100%;
+                overflow-y: auto;
+                overflow-x: hidden;
+                padding: 20px;
+                flex: 1;
+                min-width: 0;
+            }
+
+            /* Scrollbar */
+            ::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
+            }
+            ::-webkit-scrollbar-track {
+                background: var(--bg-primary);
+            }
+            ::-webkit-scrollbar-thumb {
+                background: var(--border-dim);
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--accent);
+            }
+
+            /* Info Icon */
+            .info-icon {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                line-height: 12px;
+                text-align: center;
+                border: 1px solid var(--text-secondary);
+                border-radius: 50%;
+                font-size: 9px;
+                margin-left: 4px;
+                cursor: help;
+                color: var(--text-secondary);
+            }
+
+            .info-icon:hover {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+
+            /* Tooltip */
+            .tooltip {
+                position: relative;
+                cursor: help;
+            }
+
+            .tooltip::after {
+                content: attr(data-tooltip);
+                visibility: hidden;
+                opacity: 0;
+                width: 260px;
+                max-width: 300px;
+                background-color: var(--bg-primary);
+                color: var(--text-primary);
+                text-align: left;
+                padding: 12px;
+                position: absolute;
+                z-index: 10000;
+                font-size: 10px;
+                border: 2px solid var(--accent);
+                box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+                transition: opacity 0.2s, visibility 0s 0.6s;
+                pointer-events: none;
+                line-height: 1.4;
+                white-space: normal;
+                left: 110%;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+
+            .tooltip::before {
+                content: ">";
+                visibility: hidden;
+                opacity: 0;
+                position: absolute;
+                z-index: 10001;
+                color: var(--accent);
+                font-size: 16px;
+                line-height: 1;
+                transition: opacity 0.2s, visibility 0s 0.6s;
+                left: calc(110% - 8px);
+                top: 50%;
+                transform: translateY(-50%);
+            }
+
+            .tooltip:hover::after,
+            .tooltip:hover::before {
+                visibility: visible;
+                opacity: 1;
+                transition-delay: 0.5s;
+            }
+
+            /* Loading Snake Game */
+            .loading-snake {
+                display: none;
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0, 0, 0, 0.95);
+                border: 2px solid var(--accent);
+                padding: 20px;
+                z-index: 9999;
+                box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+            }
+
+            .snake-game {
+                font-family: "Berkeley Mono", "JetBrains Mono", "Courier New",
+                    monospace;
+                line-height: 1;
+                letter-spacing: 0;
+                white-space: pre;
+                color: var(--accent);
+                font-size: 12px;
+            }
+
+            .snake-text {
+                text-align: center;
+                color: var(--text-secondary);
+                font-size: 10px;
+                margin-top: 10px;
+                letter-spacing: 2px;
+            }
+
+            /* Checkbox */
+            input[type="checkbox"] {
+                width: 16px;
+                height: 16px;
+                cursor: pointer;
+                accent-color: var(--accent);
+            }
+
+            .glow {
+                text-shadow: 0 0 10px var(--accent);
+            }
+
+            /* Page wrapper for proper containment */
+            .page-wrapper {
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                width: 100vw;
+                overflow: hidden !important;
+                position: fixed;
+                top: 0;
+                left: 0;
+            }
+
+            @media (max-width: 768px) {
+                .layout-container {
+                    flex-direction: column;
+                    height: calc(100vh - 140px);
+                }
+                .sidebar {
+                    height: 50vh;
+                    width: 100%;
+                    border-right: none;
+                    border-bottom: 1px solid var(--border-dim);
+                }
+                .main-content {
+                    height: 50vh;
+                }
+            }
+        </style>
+        <style>
+            *,
+            ::before,
+            ::after {
+                --tw-border-spacing-x: 0;
+                --tw-border-spacing-y: 0;
+                --tw-translate-x: 0;
+                --tw-translate-y: 0;
+                --tw-rotate: 0;
+                --tw-skew-x: 0;
+                --tw-skew-y: 0;
+                --tw-scale-x: 1;
+                --tw-scale-y: 1;
+                --tw-pan-x: ;
+                --tw-pan-y: ;
+                --tw-pinch-zoom: ;
+                --tw-scroll-snap-strictness: proximity;
+                --tw-gradient-from-position: ;
+                --tw-gradient-via-position: ;
+                --tw-gradient-to-position: ;
+                --tw-ordinal: ;
+                --tw-slashed-zero: ;
+                --tw-numeric-figure: ;
+                --tw-numeric-spacing: ;
+                --tw-numeric-fraction: ;
+                --tw-ring-inset: ;
+                --tw-ring-offset-width: 0px;
+                --tw-ring-offset-color: #fff;
+                --tw-ring-color: rgb(59 130 246 / 0.5);
+                --tw-ring-offset-shadow: 0 0 #0000;
+                --tw-ring-shadow: 0 0 #0000;
+                --tw-shadow: 0 0 #0000;
+                --tw-shadow-colored: 0 0 #0000;
+                --tw-blur: ;
+                --tw-brightness: ;
+                --tw-contrast: ;
+                --tw-grayscale: ;
+                --tw-hue-rotate: ;
+                --tw-invert: ;
+                --tw-saturate: ;
+                --tw-sepia: ;
+                --tw-drop-shadow: ;
+                --tw-backdrop-blur: ;
+                --tw-backdrop-brightness: ;
+                --tw-backdrop-contrast: ;
+                --tw-backdrop-grayscale: ;
+                --tw-backdrop-hue-rotate: ;
+                --tw-backdrop-invert: ;
+                --tw-backdrop-opacity: ;
+                --tw-backdrop-saturate: ;
+                --tw-backdrop-sepia: ;
+                --tw-contain-size: ;
+                --tw-contain-layout: ;
+                --tw-contain-paint: ;
+                --tw-contain-style: ;
+            }
+            ::backdrop {
+                --tw-border-spacing-x: 0;
+                --tw-border-spacing-y: 0;
+                --tw-translate-x: 0;
+                --tw-translate-y: 0;
+                --tw-rotate: 0;
+                --tw-skew-x: 0;
+                --tw-skew-y: 0;
+                --tw-scale-x: 1;
+                --tw-scale-y: 1;
+                --tw-pan-x: ;
+                --tw-pan-y: ;
+                --tw-pinch-zoom: ;
+                --tw-scroll-snap-strictness: proximity;
+                --tw-gradient-from-position: ;
+                --tw-gradient-via-position: ;
+                --tw-gradient-to-position: ;
+                --tw-ordinal: ;
+                --tw-slashed-zero: ;
+                --tw-numeric-figure: ;
+                --tw-numeric-spacing: ;
+                --tw-numeric-fraction: ;
+                --tw-ring-inset: ;
+                --tw-ring-offset-width: 0px;
+                --tw-ring-offset-color: #fff;
+                --tw-ring-color: rgb(59 130 246 / 0.5);
+                --tw-ring-offset-shadow: 0 0 #0000;
+                --tw-ring-shadow: 0 0 #0000;
+                --tw-shadow: 0 0 #0000;
+                --tw-shadow-colored: 0 0 #0000;
+                --tw-blur: ;
+                --tw-brightness: ;
+                --tw-contrast: ;
+                --tw-grayscale: ;
+                --tw-hue-rotate: ;
+                --tw-invert: ;
+                --tw-saturate: ;
+                --tw-sepia: ;
+                --tw-drop-shadow: ;
+                --tw-backdrop-blur: ;
+                --tw-backdrop-brightness: ;
+                --tw-backdrop-contrast: ;
+                --tw-backdrop-grayscale: ;
+                --tw-backdrop-hue-rotate: ;
+                --tw-backdrop-invert: ;
+                --tw-backdrop-opacity: ;
+                --tw-backdrop-saturate: ;
+                --tw-backdrop-sepia: ;
+                --tw-contain-size: ;
+                --tw-contain-layout: ;
+                --tw-contain-paint: ;
+                --tw-contain-style: ;
+            } /* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */
+            *,
+            ::after,
+            ::before {
+                box-sizing: border-box;
+                border-width: 0;
+                border-style: solid;
+                border-color: #e5e7eb;
+            }
+            ::after,
+            ::before {
+                --tw-content: "";
+            }
+            :host,
+            html {
+                line-height: 1.5;
+                -webkit-text-size-adjust: 100%;
+                -moz-tab-size: 4;
+                tab-size: 4;
+                font-family: ui-sans-serif, system-ui, sans-serif,
+                    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+                    "Noto Color Emoji";
+                font-feature-settings: normal;
+                font-variation-settings: normal;
+                -webkit-tap-highlight-color: transparent;
+            }
+            body {
+                margin: 0;
+                line-height: inherit;
+            }
+            hr {
+                height: 0;
+                color: inherit;
+                border-top-width: 1px;
+            }
+            abbr:where([title]) {
+                -webkit-text-decoration: underline dotted;
+                text-decoration: underline dotted;
+            }
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6 {
+                font-size: inherit;
+                font-weight: inherit;
+            }
+            a {
+                color: inherit;
+                text-decoration: inherit;
+            }
+            b,
+            strong {
+                font-weight: bolder;
+            }
+            code,
+            kbd,
+            pre,
+            samp {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco,
+                    Consolas, "Liberation Mono", "Courier New", monospace;
+                font-feature-settings: normal;
+                font-variation-settings: normal;
+                font-size: 1em;
+            }
+            small {
+                font-size: 80%;
+            }
+            sub,
+            sup {
+                font-size: 75%;
+                line-height: 0;
+                position: relative;
+                vertical-align: baseline;
+            }
+            sub {
+                bottom: -0.25em;
+            }
+            sup {
+                top: -0.5em;
+            }
+            table {
+                text-indent: 0;
+                border-color: inherit;
+                border-collapse: collapse;
+            }
+            button,
+            input,
+            optgroup,
+            select,
+            textarea {
+                font-family: inherit;
+                font-feature-settings: inherit;
+                font-variation-settings: inherit;
+                font-size: 100%;
+                font-weight: inherit;
+                line-height: inherit;
+                letter-spacing: inherit;
+                color: inherit;
+                margin: 0;
+                padding: 0;
+            }
+            button,
+            select {
+                text-transform: none;
+            }
+            button,
+            input:where([type="button"]),
+            input:where([type="reset"]),
+            input:where([type="submit"]) {
+                -webkit-appearance: button;
+                background-color: transparent;
+                background-image: none;
+            }
+            :-moz-focusring {
+                outline: auto;
+            }
+            :-moz-ui-invalid {
+                box-shadow: none;
+            }
+            progress {
+                vertical-align: baseline;
+            }
+            ::-webkit-inner-spin-button,
+            ::-webkit-outer-spin-button {
+                height: auto;
+            }
+            [type="search"] {
+                -webkit-appearance: textfield;
+                outline-offset: -2px;
+            }
+            ::-webkit-search-decoration {
+                -webkit-appearance: none;
+            }
+            ::-webkit-file-upload-button {
+                -webkit-appearance: button;
+                font: inherit;
+            }
+            summary {
+                display: list-item;
+            }
+            blockquote,
+            dd,
+            dl,
+            figure,
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+            hr,
+            p,
+            pre {
+                margin: 0;
+            }
+            fieldset {
+                margin: 0;
+                padding: 0;
+            }
+            legend {
+                padding: 0;
+            }
+            menu,
+            ol,
+            ul {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+            }
+            dialog {
+                padding: 0;
+            }
+            textarea {
+                resize: vertical;
+            }
+            input::placeholder,
+            textarea::placeholder {
+                opacity: 1;
+                color: #9ca3af;
+            }
+            [role="button"],
+            button {
+                cursor: pointer;
+            }
+            :disabled {
+                cursor: default;
+            }
+            audio,
+            canvas,
+            embed,
+            iframe,
+            img,
+            object,
+            svg,
+            video {
+                display: block;
+                vertical-align: middle;
+            }
+            img,
+            video {
+                max-width: 100%;
+                height: auto;
+            }
+            [hidden]:where(:not([hidden="until-found"])) {
+                display: none;
+            }
+            .grid {
+                display: grid;
+            }
+            .flex-1 {
+                flex: 1 1 0%;
+            }
+            .grid-cols-1 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+            .gap-4 {
+                gap: 1rem;
+            }
+            @media (min-width: 1024px) {
+                .lg\:grid-cols-2 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div class="header">
+                <pre class="ascii-logo glow">
+██████╗ ██╗  ██╗██╗      █████╗
+██╔══██╗╚██╗██╔╝██║     ██╔══██╗
+██████╔╝ ╚███╔╝ ██║     ╚█████╔╝
+██╔═══╝  ██╔██╗ ██║     ██╔══██╗
+██║     ██╔╝ ██╗███████╗╚█████╔╝
+╚═╝     ╚═╝  ╚═╝╚══════╝ ╚════╝</pre
+                >
+                <div class="tagline">8-bit soul in a modern world</div>
+            </div>
+
+            <!-- Loading Snake -->
+            <div class="loading-snake" id="loadingSpinner">
+                <div class="snake-game" id="snakeGame"></div>
+                <div class="snake-text">PROCESSING...</div>
+            </div>
+
+            <!-- Main Layout -->
+            <div class="layout-container">
+                <!-- Sidebar Controls -->
+                <aside class="sidebar">
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ UPLOAD ]</div>
+                        <div id="uploadZone" class="upload-zone">
+                            <div style="font-size: 24px; margin-bottom: 10px">
+                                [ + ]
+                            </div>
+                            <p style="font-size: 11px">
+                                DRAG &amp; DROP OR CLICK
+                            </p>
+                            <input
+                                type="file"
+                                id="fileInput"
+                                accept="image/*"
+                                style="display: none"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Download -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ EXPORT ]</div>
+                        <div
+                            style="
+                                display: grid;
+                                grid-template-columns: 1fr 1fr;
+                                gap: 10px;
+                            "
+                        >
+                            <button id="downloadImage" class="btn">
+                                SAVE PNG
+                            </button>
+                            <button
+                                id="downloadText"
+                                class="btn"
+                                style="display: none"
+                            >
+                                SAVE TXT
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ OUTPUT MODE ]</div>
+                        <select id="outputMode">
+                            <option value="image">IMAGE DITHERING</option>
+                            <option value="halftone">HALFTONE DOTS</option>
+                            <option value="stipple">STIPPLE PATTERN</option>
+                            <option value="ascii">ASCII ART</option>
+                        </select>
+                    </div>
+
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ ALGORITHM ]</div>
+                        <select id="algorithm">
+                            <option value="floyd-steinberg">
+                                FLOYD-STEINBERG
+                            </option>
+                            <option value="atkinson">ATKINSON</option>
+                            <option value="bayer-2x2">BAYER 2×2</option>
+                            <option value="bayer-4x4">BAYER 4×4</option>
+                            <option value="bayer-8x8">BAYER 8×8</option>
+                            <option value="threshold">THRESHOLD</option>
+                        </select>
+                    </div>
+
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ PALETTE ]</div>
+                        <select id="palette">
+                            <option value="bw">MONOCHROME (B&amp;W)</option>
+                            <option value="gray-4">GRAYSCALE 4</option>
+                            <option value="gray-8">GRAYSCALE 8</option>
+                            <option value="gray-16">GRAYSCALE 16</option>
+                            <option value="gameboy">GAME BOY</option>
+                            <option value="cga">CGA (16 COLORS)</option>
+                        </select>
+                    </div>
+
+                    <!-- ASCII Controls -->
+                    <div
+                        class="terminal-box"
+                        id="asciiControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">[ ASCII SETTINGS ]</div>
+                        <div class="control-group">
+                            <label class="control-label">CHARACTER SET</label>
+                            <select id="charSet">
+                                <option value="standard">STANDARD ASCII</option>
+                                <option value="blocks">BLOCK CHARACTERS</option>
+                                <option value="binary">BINARY (0,1)</option>
+                                <option value="braille">
+                                    BRAILLE PATTERNS
+                                </option>
+                            </select>
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the size of ASCII characters in the output. Smaller values create denser, more detailed art but with more characters. Larger values are easier to read but less detailed."
+                                >FONT SIZE</span
+                            >
+                            <input
+                                type="number"
+                                id="fontSizeInput"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="fontSize"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Halftone Controls -->
+                    <div
+                        class="terminal-box"
+                        id="halftoneControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">
+                            [ HALFTONE SETTINGS ]
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Sets the size of halftone dots. Larger dots create a bold, vintage print effect. Smaller dots produce finer detail similar to newspaper printing."
+                                >DOT SIZE</span
+                            >
+                            <input
+                                type="number"
+                                id="halftoneDotSize"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="halftoneDotSizeSlider"
+                                min="2"
+                                max="20"
+                                value="8"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Stipple Controls -->
+                    <div
+                        class="terminal-box"
+                        id="stippleControls"
+                        style="display: none"
+                    >
+                        <div class="terminal-box-title">
+                            [ STIPPLE SETTINGS ]
+                        </div>
+
+                        <div style="margin-bottom: 14px">
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    font-size: 11px;
+                                    color: var(--text-secondary);
+                                    cursor: pointer;
+                                "
+                            >
+                                <input type="checkbox" id="stippleAdaptive" />
+                                ADAPTIVE DOT SIZE
+                            </label>
+                        </div>
+
+                        <div class="adjustment-row" id="stippleDotSizeRow">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Sets manual stipple dot size. Disabled when adaptive mode is on. Larger dots create bolder stippling, smaller dots give a finer pointillist effect."
+                                >DOT SIZE</span
+                            >
+                            <input
+                                type="number"
+                                id="stippleDotSize"
+                                min="1"
+                                max="10"
+                                value="2"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="stippleDotSizeSlider"
+                                min="1"
+                                max="10"
+                                value="2"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the distance between stipple dots. Smaller spacing creates dense, heavily dotted areas. Larger spacing gives a more sparse, airy stipple pattern."
+                                >SPACING</span
+                            >
+                            <input
+                                type="number"
+                                id="stippleSpacing"
+                                min="2"
+                                max="20"
+                                value="4"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="stippleSpacingSlider"
+                                min="2"
+                                max="20"
+                                value="4"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls how many dots are placed. 100% places dots at full probability, lower values create a more sparse, sketchy stipple effect with fewer dots."
+                                >DENSITY</span
+                            >
+                            <input
+                                type="number"
+                                id="stippleDensity"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="stippleDensitySlider"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Image Scale -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ IMAGE SCALE ]</div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Reduce image dimensions before processing. Lower values = smaller file size, faster processing, and fewer ASCII characters. Particularly useful for ASCII art output."
+                            >
+                                SCALE %
+                            </span>
+                            <div class="adjustment-input-group">
+                                <input
+                                    type="number"
+                                    id="imageScaleInput"
+                                    min="10"
+                                    max="100"
+                                    value="100"
+                                    class="adjustment-value"
+                                />
+                                <input
+                                    type="range"
+                                    id="imageScale"
+                                    min="10"
+                                    max="100"
+                                    value="100"
+                                    class="slider"
+                                    style="flex: 1"
+                                />
+                            </div>
+                        </div>
+                        <div
+                            style="
+                                font-size: 9px;
+                                color: var(--text-secondary);
+                                margin-top: 8px;
+                                text-align: center;
+                            "
+                        >
+                            Reduce image size for faster processing &amp;
+                            smaller ASCII output
+                        </div>
+                    </div>
+
+                    <!-- Adjustments -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ ADJUSTMENTS ]</div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: flex-end;
+                                margin-bottom: 12px;
+                            "
+                        >
+                            <button id="resetBtn" class="btn btn-small">
+                                RESET
+                            </button>
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the intensity of the dithering effect. Higher values produce stronger dithering patterns, while lower values create a more subtle blend."
+                                >STRENGTH</span
+                            >
+                            <input
+                                type="number"
+                                id="strengthInput"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="strength"
+                                min="0"
+                                max="100"
+                                value="100"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Adjusts overall image brightness. Negative values darken the image, positive values lighten it. Useful for improving detail visibility in dark or bright images."
+                                >BRIGHTNESS</span
+                            >
+                            <input
+                                type="number"
+                                id="brightnessInput"
+                                min="-100"
+                                max="100"
+                                value="0"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="brightness"
+                                min="-100"
+                                max="100"
+                                value="0"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Controls the difference between light and dark areas. Values above 100 increase contrast for sharper edges, values below 100 reduce contrast for softer transitions."
+                                >CONTRAST</span
+                            >
+                            <input
+                                type="number"
+                                id="contrastInput"
+                                min="0"
+                                max="200"
+                                value="100"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="contrast"
+                                min="0"
+                                max="200"
+                                value="100"
+                                class="slider"
+                            />
+                        </div>
+                        <div class="adjustment-row">
+                            <span
+                                class="adjustment-label tooltip"
+                                data-tooltip="Sets the cutoff point between black and white for threshold dithering. Lower values create more black pixels, higher values create more white pixels. Only affects threshold algorithm."
+                                >THRESHOLD</span
+                            >
+                            <input
+                                type="number"
+                                id="thresholdInput"
+                                min="0"
+                                max="255"
+                                value="127"
+                                class="adjustment-value"
+                            />
+                            <input
+                                type="range"
+                                id="threshold"
+                                min="0"
+                                max="255"
+                                value="127"
+                                class="slider"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="terminal-box">
+                        <div class="terminal-box-title">[ OPTIONS ]</div>
+                        <div style="display: flex; gap: 24px; font-size: 11px">
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    cursor: pointer;
+                                "
+                            >
+                                <span
+                                    class="tooltip"
+                                    data-tooltip="Swap black and white colors in the output. Useful for creating negative effects or improving readability on different backgrounds."
+                                    >INVERT</span
+                                >
+                                <input type="checkbox" id="invert" />
+                            </label>
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    cursor: pointer;
+                                "
+                            >
+                                <span
+                                    class="tooltip"
+                                    data-tooltip="Automatically scale images larger than 1200px to improve performance. Disable if you need to process very large images at full resolution."
+                                    >AUTO-SCALE</span
+                                >
+                                <input
+                                    type="checkbox"
+                                    id="autoScale"
+                                    checked=""
+                                />
+                            </label>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main Content -->
+                <main class="main-content flex-1">
+                    <div id="previewContainer" style="display: none">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <div
+                                    style="
+                                        color: var(--text-secondary);
+                                        font-size: 10px;
+                                        margin-bottom: 8px;
+                                        letter-spacing: 1px;
+                                    "
+                                >
+                                    [ ORIGINAL ]
+                                </div>
+                                <div class="canvas-container">
+                                    <canvas id="originalCanvas"></canvas>
+                                </div>
+                            </div>
+                            <div>
+                                <div
+                                    style="
+                                        color: var(--text-secondary);
+                                        font-size: 10px;
+                                        margin-bottom: 8px;
+                                        letter-spacing: 1px;
+                                    "
+                                >
+                                    [ OUTPUT ]
+                                </div>
+                                <div class="canvas-container">
+                                    <canvas id="outputCanvas"></canvas>
+                                    <div
+                                        id="asciiOutput"
+                                        class="ascii-output"
+                                        style="display: none"
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        id="welcomeMessage"
+                        style="text-align: center; margin-top: 100px"
+                    >
+                        <pre
+                            class="glow"
+                            style="
+                                font-size: 24px;
+                                color: var(--accent);
+                                display: inline-block;
+                                line-height: 1.2;
+                            "
+                        >
+   ╔══════════════════╗
+   ║ ░▒▓█ READY █▓▒░ ║
+   ║  ▓▒░ PIXEL ░▒▓  ║
+   ║   ▒░ DITHER ░▒   ║
+   ╚══════════════════╝</pre
+                        >
+                        <h2
+                            style="
+                                font-size: 20px;
+                                margin: 20px 0;
+                                letter-spacing: 2px;
+                            "
+                        >
+                            [ PXL8 ]
+                        </h2>
+                        <p
+                            style="
+                                color: var(--text-secondary);
+                                font-size: 12px;
+                            "
+                        >
+                            UPLOAD AN IMAGE TO BEGIN
+                        </p>
+                    </div>
+                </main>
+            </div>
+
+            <script>
+                const DEFAULT_SETTINGS = {
+                    outputMode: "image",
+                    algorithm: "floyd-steinberg",
+                    palette: "bw",
+                    strength: 100,
+                    brightness: 0,
+                    contrast: 100,
+                    threshold: 127,
+                    invert: false,
+                    autoScale: true,
+                    charSet: "standard",
+                    fontSize: 8,
+                    imageScale: 1.0, // 1.0 = 100%
+                };
+
+                const state = {
+                    originalImage: null,
+                    originalCanvas: null,
+                    originalCtx: null,
+                    outputCanvas: null,
+                    outputCtx: null,
+                    currentImageData: null,
+                    debounceTimer: null,
+                    settings: { ...DEFAULT_SETTINGS },
+                };
+
+                const PALETTES = {
+                    bw: ["#000000", "#ffffff"],
+                    "gray-4": ["#000000", "#555555", "#aaaaaa", "#ffffff"],
+                    "gray-8": [
+                        "#000000",
+                        "#242424",
+                        "#484848",
+                        "#6d6d6d",
+                        "#929292",
+                        "#b6b6b6",
+                        "#dbdbdb",
+                        "#ffffff",
+                    ],
+                    "gray-16": Array.from({ length: 16 }, (_, i) => {
+                        const val = Math.floor((i * 255) / 15);
+                        return `#${val
+                            .toString(16)
+                            .padStart(2, "0")
+                            .repeat(3)}`;
+                    }),
+                    gameboy: ["#0f380f", "#306230", "#8bac0f", "#9bbc0f"],
+                    cga: [
+                        "#000000",
+                        "#0000aa",
+                        "#00aa00",
+                        "#00aaaa",
+                        "#aa0000",
+                        "#aa00aa",
+                        "#aa5500",
+                        "#aaaaaa",
+                        "#555555",
+                        "#5555ff",
+                        "#55ff55",
+                        "#55ffff",
+                        "#ff5555",
+                        "#ff55ff",
+                        "#ffff55",
+                        "#ffffff",
+                    ],
+                };
+
+                const CHAR_SETS = {
+                    standard: "@%#*+=-:. ",
+                    blocks: "█▓▒░ ",
+                    binary: "01",
+                    braille: "⠀⠁⠂⠃⠄⠅⠆⠇⠈⠉⠊⠋⠌⠍⠎⠏",
+                };
+
+                function init() {
+                    state.originalCanvas =
+                        document.getElementById("originalCanvas");
+                    state.originalCtx = state.originalCanvas.getContext("2d", {
+                        willReadFrequently: true,
+                    });
+                    state.outputCanvas =
+                        document.getElementById("outputCanvas");
+                    state.outputCtx = state.outputCanvas.getContext("2d", {
+                        willReadFrequently: true,
+                    });
+                    setupEventListeners();
+                }
+
+                function setupEventListeners() {
+                    const fileInput = document.getElementById("fileInput");
+                    const uploadZone = document.getElementById("uploadZone");
+
+                    fileInput.addEventListener("change", handleFileSelect);
+                    uploadZone.addEventListener("click", () =>
+                        fileInput.click(),
+                    );
+                    uploadZone.addEventListener("dragover", (e) => {
+                        e.preventDefault();
+                        uploadZone.style.borderColor = "var(--accent)";
+                    });
+                    uploadZone.addEventListener("dragleave", () => {
+                        uploadZone.style.borderColor = "var(--border-dim)";
+                    });
+                    uploadZone.addEventListener("drop", handleDrop);
+
+                    document
+                        .getElementById("outputMode")
+                        .addEventListener("change", (e) => {
+                            updateOutputMode(e);
+                            applyDitheringDebounced();
+                        });
+                    document
+                        .getElementById("algorithm")
+                        .addEventListener("change", (e) => {
+                            state.settings.algorithm = e.target.value;
+                            applyDitheringDebounced();
+                        });
+                    document
+                        .getElementById("charSet")
+                        .addEventListener("change", (e) => {
+                            state.settings.charSet = e.target.value;
+                            applyDitheringDebounced();
+                        });
+                    document
+                        .getElementById("palette")
+                        .addEventListener("change", (e) => {
+                            state.settings.palette = e.target.value;
+                            applyDitheringDebounced();
+                        });
+
+                    setupAdjustmentControl("strength", "strengthInput");
+                    setupAdjustmentControl("brightness", "brightnessInput");
+                    setupAdjustmentControl("contrast", "contrastInput");
+                    setupAdjustmentControl("threshold", "thresholdInput");
+                    setupAdjustmentControl("fontSize", "fontSizeInput");
+
+                    // Image scale control (requires re-preparing canvas)
+                    setupImageScaleControl("imageScale", "imageScaleInput");
+
+                    setupAdjustmentControl(
+                        "halftoneDotSize",
+                        "halftoneDotSizeSlider",
+                    );
+                    setupAdjustmentControl(
+                        "stippleDotSize",
+                        "stippleDotSizeSlider",
+                    );
+                    setupAdjustmentControl(
+                        "stippleSpacing",
+                        "stippleSpacingSlider",
+                    );
+                    setupAdjustmentControl(
+                        "stippleDensity",
+                        "stippleDensitySlider",
+                    );
+
+                    // Adaptive stipple toggle
+                    document
+                        .getElementById("stippleAdaptive")
+                        .addEventListener("change", (e) => {
+                            const isAdaptive = e.target.checked;
+                            const dotSizeRow =
+                                document.getElementById("stippleDotSizeRow");
+                            const dotSizeInput =
+                                document.getElementById("stippleDotSize");
+                            const dotSizeSlider = document.getElementById(
+                                "stippleDotSizeSlider",
+                            );
+
+                            if (isAdaptive) {
+                                dotSizeRow.style.opacity = "0.5";
+                                dotSizeInput.disabled = true;
+                                dotSizeSlider.disabled = true;
+                            } else {
+                                dotSizeRow.style.opacity = "1";
+                                dotSizeInput.disabled = false;
+                                dotSizeSlider.disabled = false;
+                            }
+
+                            applyDitheringDebounced();
+                        });
+
+                    document
+                        .getElementById("invert")
+                        .addEventListener("change", (e) => {
+                            state.settings.invert = e.target.checked;
+                            applyDitheringDebounced();
+                        });
+                    document
+                        .getElementById("autoScale")
+                        .addEventListener("change", (e) => {
+                            state.settings.autoScale = e.target.checked;
+                            if (state.originalImage) {
+                                prepareCanvas();
+                                applyDitheringDebounced();
+                            }
+                        });
+                    document
+                        .getElementById("resetBtn")
+                        .addEventListener("click", resetSettings);
+                    document
+                        .getElementById("downloadImage")
+                        .addEventListener("click", downloadImage);
+                    document
+                        .getElementById("downloadText")
+                        .addEventListener("click", downloadText);
+                    document.addEventListener("paste", handlePaste);
+                }
+
+                function setupAdjustmentControl(inputId, sliderId) {
+                    const input = document.getElementById(inputId);
+                    const slider = document.getElementById(sliderId);
+                    if (!input || !slider) return;
+
+                    input.addEventListener("input", (e) => {
+                        const value = parseFloat(e.target.value);
+                        if (!isNaN(value)) {
+                            slider.value = value;
+                            state.settings[inputId.replace("Input", "")] =
+                                value;
+                            applyDitheringDebounced();
+                        }
+                    });
+
+                    slider.addEventListener("input", (e) => {
+                        const value = parseFloat(e.target.value);
+                        input.value = value;
+                        state.settings[inputId.replace("Input", "")] = value;
+                        applyDitheringDebounced();
+                    });
+                }
+
+                // Setup image scale control (requires re-preparing canvas)
+                function setupImageScaleControl(sliderId, inputId) {
+                    const slider = document.getElementById(sliderId);
+                    const input = document.getElementById(inputId);
+
+                    if (!slider || !input) return;
+
+                    const handleScaleChange = (value) => {
+                        if (state.originalImage) {
+                            state.settings.imageScale = value / 100; // Convert to 0.1-1.0 range
+                            prepareCanvas();
+                            applyDitheringDebounced();
+                        }
+                    };
+
+                    input.addEventListener("input", (e) => {
+                        const value = parseFloat(e.target.value);
+                        if (!isNaN(value)) {
+                            slider.value = value;
+                            handleScaleChange(value);
+                        }
+                    });
+
+                    slider.addEventListener("input", (e) => {
+                        const value = parseFloat(e.target.value);
+                        input.value = value;
+                        handleScaleChange(value);
+                    });
+                }
+
+                function handleFileSelect(e) {
+                    const file = e.target.files[0];
+                    if (file && file.type.startsWith("image/")) loadImage(file);
+                }
+
+                function handleDrop(e) {
+                    e.preventDefault();
+                    e.currentTarget.style.borderColor = "var(--border-dim)";
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith("image/")) loadImage(file);
+                }
+
+                function handlePaste(e) {
+                    const items = e.clipboardData.items;
+                    for (let item of items) {
+                        if (item.type.startsWith("image/")) {
+                            loadImage(item.getAsFile());
+                            break;
+                        }
+                    }
+                }
+
+                function loadImage(file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            state.originalImage = img;
+                            prepareCanvas();
+                            document.getElementById(
+                                "welcomeMessage",
+                            ).style.display = "none";
+                            document.getElementById(
+                                "previewContainer",
+                            ).style.display = "block";
+                            applyDithering();
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+
+                function prepareCanvas() {
+                    const img = state.originalImage;
+                    let width = img.width;
+                    let height = img.height;
+
+                    // Apply auto-scale first (for large images)
+                    if (state.settings.autoScale) {
+                        const maxDim = 1200;
+                        if (width > maxDim || height > maxDim) {
+                            const scale = maxDim / Math.max(width, height);
+                            width = Math.floor(width * scale);
+                            height = Math.floor(height * scale);
+                        }
+                    }
+
+                    // Apply user scale setting
+                    const userScale = state.settings.imageScale || 1.0;
+                    width = Math.floor(width * userScale);
+                    height = Math.floor(height * userScale);
+
+                    // Ensure minimum dimensions
+                    width = Math.max(width, 50);
+                    height = Math.max(height, 50);
+
+                    state.originalCanvas.width = width;
+                    state.originalCanvas.height = height;
+                    state.originalCtx.drawImage(img, 0, 0, width, height);
+
+                    state.outputCanvas.width = width;
+                    state.outputCanvas.height = height;
+
+                    state.currentImageData = state.originalCtx.getImageData(
+                        0,
+                        0,
+                        width,
+                        height,
+                    );
+                }
+
+                function updateOutputMode(e) {
+                    state.settings.outputMode = e.target.value;
+                    document.getElementById("asciiControls").style.display =
+                        "none";
+                    document.getElementById("halftoneControls").style.display =
+                        "none";
+                    document.getElementById("stippleControls").style.display =
+                        "none";
+                    document.getElementById("downloadText").style.display =
+                        "none";
+
+                    if (e.target.value === "ascii") {
+                        document.getElementById("asciiControls").style.display =
+                            "block";
+                        document.getElementById("downloadText").style.display =
+                            "block";
+                    } else if (e.target.value === "halftone") {
+                        document.getElementById(
+                            "halftoneControls",
+                        ).style.display = "block";
+                    } else if (e.target.value === "stipple") {
+                        document.getElementById(
+                            "stippleControls",
+                        ).style.display = "block";
+                    }
+                }
+
+                function applyDitheringDebounced() {
+                    if (!state.currentImageData) return;
+                    if (state.debounceTimer) clearTimeout(state.debounceTimer);
+                    state.debounceTimer = setTimeout(applyDithering, 150);
+                }
+
+                function resetSettings() {
+                    state.settings.strength = DEFAULT_SETTINGS.strength;
+                    state.settings.brightness = DEFAULT_SETTINGS.brightness;
+                    state.settings.contrast = DEFAULT_SETTINGS.contrast;
+                    state.settings.threshold = DEFAULT_SETTINGS.threshold;
+
+                    document.getElementById("strength").value =
+                        DEFAULT_SETTINGS.strength;
+                    document.getElementById("strengthInput").value =
+                        DEFAULT_SETTINGS.strength;
+                    document.getElementById("brightness").value =
+                        DEFAULT_SETTINGS.brightness;
+                    document.getElementById("brightnessInput").value =
+                        DEFAULT_SETTINGS.brightness;
+                    document.getElementById("contrast").value =
+                        DEFAULT_SETTINGS.contrast;
+                    document.getElementById("contrastInput").value =
+                        DEFAULT_SETTINGS.contrast;
+                    document.getElementById("threshold").value =
+                        DEFAULT_SETTINGS.threshold;
+                    document.getElementById("thresholdInput").value =
+                        DEFAULT_SETTINGS.threshold;
+
+                    if (state.currentImageData) applyDithering();
+                }
+
+                function applyDithering() {
+                    if (!state.currentImageData) return;
+                    showLoading(true);
+
+                    setTimeout(() => {
+                        try {
+                            let imageData = adjustImage(state.currentImageData);
+                            const palette = getPalette();
+                            const algorithm = state.settings.algorithm;
+                            let ditheredData;
+
+                            if (algorithm === "floyd-steinberg")
+                                ditheredData = floydSteinberg(
+                                    imageData,
+                                    palette,
+                                );
+                            else if (algorithm === "atkinson")
+                                ditheredData = atkinson(imageData, palette);
+                            else if (algorithm.startsWith("bayer")) {
+                                const size = parseInt(
+                                    algorithm.split("-")[1].split("x")[0],
+                                );
+                                ditheredData = bayerDithering(
+                                    imageData,
+                                    palette,
+                                    size,
+                                );
+                            } else if (algorithm === "threshold")
+                                ditheredData = thresholdDithering(
+                                    imageData,
+                                    palette,
+                                );
+
+                            if (state.settings.invert)
+                                ditheredData = invertColors(ditheredData);
+
+                            if (state.settings.outputMode === "image") {
+                                state.outputCtx.putImageData(
+                                    ditheredData,
+                                    0,
+                                    0,
+                                );
+                                document.getElementById(
+                                    "outputCanvas",
+                                ).style.display = "block";
+                                document.getElementById(
+                                    "asciiOutput",
+                                ).style.display = "none";
+                            } else if (
+                                state.settings.outputMode === "halftone"
+                            ) {
+                                renderHalftone(imageData);
+                                document.getElementById(
+                                    "outputCanvas",
+                                ).style.display = "block";
+                                document.getElementById(
+                                    "asciiOutput",
+                                ).style.display = "none";
+                            } else if (
+                                state.settings.outputMode === "stipple"
+                            ) {
+                                renderStipple(imageData);
+                                document.getElementById(
+                                    "outputCanvas",
+                                ).style.display = "block";
+                                document.getElementById(
+                                    "asciiOutput",
+                                ).style.display = "none";
+                            } else {
+                                renderASCII(imageData);
+                                document.getElementById(
+                                    "outputCanvas",
+                                ).style.display = "none";
+                                document.getElementById(
+                                    "asciiOutput",
+                                ).style.display = "block";
+                            }
+                        } finally {
+                            showLoading(false);
+                        }
+                    }, 50);
+                }
+
+                function adjustImage(imageData) {
+                    const data = new Uint8ClampedArray(imageData.data);
+                    const brightness = state.settings.brightness;
+                    const contrast = state.settings.contrast / 100;
+
+                    for (let i = 0; i < data.length; i += 4) {
+                        data[i] = (data[i] - 128) * contrast + 128 + brightness;
+                        data[i + 1] =
+                            (data[i + 1] - 128) * contrast + 128 + brightness;
+                        data[i + 2] =
+                            (data[i + 2] - 128) * contrast + 128 + brightness;
+                    }
+
+                    return new ImageData(
+                        data,
+                        imageData.width,
+                        imageData.height,
+                    );
+                }
+
+                function getPalette() {
+                    return PALETTES[state.settings.palette].map(hexToRgb);
+                }
+
+                function hexToRgb(hex) {
+                    const result =
+                        /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                    return result
+                        ? {
+                              r: parseInt(result[1], 16),
+                              g: parseInt(result[2], 16),
+                              b: parseInt(result[3], 16),
+                          }
+                        : null;
+                }
+
+                function findClosestColor(r, g, b, palette) {
+                    let minDist = Infinity;
+                    let closest = palette[0];
+                    for (let color of palette) {
+                        const dist = Math.sqrt(
+                            Math.pow(r - color.r, 2) +
+                                Math.pow(g - color.g, 2) +
+                                Math.pow(b - color.b, 2),
+                        );
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closest = color;
+                        }
+                    }
+                    return closest;
+                }
+
+                function floydSteinberg(imageData, palette) {
+                    const data = new Uint8ClampedArray(imageData.data);
+                    const width = imageData.width;
+                    const height = imageData.height;
+                    const strength = state.settings.strength / 100;
+
+                    for (let y = 0; y < height; y++) {
+                        for (let x = 0; x < width; x++) {
+                            const idx = (y * width + x) * 4;
+                            const oldR = data[idx],
+                                oldG = data[idx + 1],
+                                oldB = data[idx + 2];
+                            const newColor = findClosestColor(
+                                oldR,
+                                oldG,
+                                oldB,
+                                palette,
+                            );
+                            data[idx] = newColor.r;
+                            data[idx + 1] = newColor.g;
+                            data[idx + 2] = newColor.b;
+
+                            const errR = (oldR - newColor.r) * strength;
+                            const errG = (oldG - newColor.g) * strength;
+                            const errB = (oldB - newColor.b) * strength;
+
+                            distributeError(
+                                data,
+                                width,
+                                height,
+                                x,
+                                y,
+                                errR,
+                                errG,
+                                errB,
+                                [
+                                    [1, 0, 7 / 16],
+                                    [-1, 1, 3 / 16],
+                                    [0, 1, 5 / 16],
+                                    [1, 1, 1 / 16],
+                                ],
+                            );
+                        }
+                    }
+                    return new ImageData(data, width, height);
+                }
+
+                function atkinson(imageData, palette) {
+                    const data = new Uint8ClampedArray(imageData.data);
+                    const width = imageData.width,
+                        height = imageData.height;
+                    const strength = state.settings.strength / 100;
+
+                    for (let y = 0; y < height; y++) {
+                        for (let x = 0; x < width; x++) {
+                            const idx = (y * width + x) * 4;
+                            const oldR = data[idx],
+                                oldG = data[idx + 1],
+                                oldB = data[idx + 2];
+                            const newColor = findClosestColor(
+                                oldR,
+                                oldG,
+                                oldB,
+                                palette,
+                            );
+                            data[idx] = newColor.r;
+                            data[idx + 1] = newColor.g;
+                            data[idx + 2] = newColor.b;
+
+                            const errR = ((oldR - newColor.r) * strength) / 8;
+                            const errG = ((oldG - newColor.g) * strength) / 8;
+                            const errB = ((oldB - newColor.b) * strength) / 8;
+
+                            distributeError(
+                                data,
+                                width,
+                                height,
+                                x,
+                                y,
+                                errR,
+                                errG,
+                                errB,
+                                [
+                                    [1, 0, 1],
+                                    [2, 0, 1],
+                                    [-1, 1, 1],
+                                    [0, 1, 1],
+                                    [1, 1, 1],
+                                    [0, 2, 1],
+                                ],
+                            );
+                        }
+                    }
+                    return new ImageData(data, width, height);
+                }
+
+                function bayerDithering(imageData, palette, matrixSize) {
+                    const data = new Uint8ClampedArray(imageData.data);
+                    const width = imageData.width,
+                        height = imageData.height;
+
+                    const bayerMatrices = {
+                        2: [
+                            [0, 2],
+                            [3, 1],
+                        ],
+                        4: [
+                            [0, 8, 2, 10],
+                            [12, 4, 14, 6],
+                            [3, 11, 1, 9],
+                            [15, 7, 13, 5],
+                        ],
+                        8: [
+                            [0, 32, 8, 40, 2, 34, 10, 42],
+                            [48, 16, 56, 24, 50, 18, 58, 26],
+                            [12, 44, 4, 36, 14, 46, 6, 38],
+                            [60, 28, 52, 20, 62, 30, 54, 22],
+                            [3, 35, 11, 43, 1, 33, 9, 41],
+                            [51, 19, 59, 27, 49, 17, 57, 25],
+                            [15, 47, 7, 39, 13, 45, 5, 37],
+                            [63, 31, 55, 23, 61, 29, 53, 21],
+                        ],
+                    };
+
+                    const matrix = bayerMatrices[matrixSize];
+                    const matrixMax = matrixSize * matrixSize;
+
+                    for (let y = 0; y < height; y++) {
+                        for (let x = 0; x < width; x++) {
+                            const idx = (y * width + x) * 4;
+                            const threshold =
+                                (matrix[y % matrixSize][x % matrixSize] /
+                                    matrixMax -
+                                    0.5) *
+                                state.settings.strength;
+                            const r = Math.min(
+                                255,
+                                Math.max(0, data[idx] + threshold),
+                            );
+                            const g = Math.min(
+                                255,
+                                Math.max(0, data[idx + 1] + threshold),
+                            );
+                            const b = Math.min(
+                                255,
+                                Math.max(0, data[idx + 2] + threshold),
+                            );
+                            const newColor = findClosestColor(r, g, b, palette);
+                            data[idx] = newColor.r;
+                            data[idx + 1] = newColor.g;
+                            data[idx + 2] = newColor.b;
+                        }
+                    }
+                    return new ImageData(data, width, height);
+                }
+
+                function thresholdDithering(imageData, palette) {
+                    const data = new Uint8ClampedArray(imageData.data);
+                    for (let i = 0; i < data.length; i += 4) {
+                        const gray = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                        const value =
+                            gray +
+                            (Math.random() - 0.5) * state.settings.strength * 2;
+                        const newColor = findClosestColor(
+                            value,
+                            value,
+                            value,
+                            palette,
+                        );
+                        data[i] = newColor.r;
+                        data[i + 1] = newColor.g;
+                        data[i + 2] = newColor.b;
+                    }
+                    return new ImageData(
+                        data,
+                        imageData.width,
+                        imageData.height,
+                    );
+                }
+
+                function distributeError(
+                    data,
+                    width,
+                    height,
+                    x,
+                    y,
+                    errR,
+                    errG,
+                    errB,
+                    pattern,
+                ) {
+                    for (let [dx, dy, factor] of pattern) {
+                        const nx = x + dx,
+                            ny = y + dy;
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                            const idx = (ny * width + nx) * 4;
+                            data[idx] = Math.min(
+                                255,
+                                Math.max(0, data[idx] + errR * factor),
+                            );
+                            data[idx + 1] = Math.min(
+                                255,
+                                Math.max(0, data[idx + 1] + errG * factor),
+                            );
+                            data[idx + 2] = Math.min(
+                                255,
+                                Math.max(0, data[idx + 2] + errB * factor),
+                            );
+                        }
+                    }
+                }
+
+                function invertColors(imageData) {
+                    const data = new Uint8ClampedArray(imageData.data);
+                    for (let i = 0; i < data.length; i += 4) {
+                        data[i] = 255 - data[i];
+                        data[i + 1] = 255 - data[i + 1];
+                        data[i + 2] = 255 - data[i + 2];
+                    }
+                    return new ImageData(
+                        data,
+                        imageData.width,
+                        imageData.height,
+                    );
+                }
+
+                function renderHalftone(imageData) {
+                    const data = imageData.data;
+                    const width = imageData.width,
+                        height = imageData.height;
+                    const dotSizeInput =
+                        document.getElementById("halftoneDotSize");
+                    const dotSize = dotSizeInput
+                        ? parseInt(dotSizeInput.value)
+                        : 8;
+
+                    state.outputCtx.fillStyle = "#ffffff";
+                    state.outputCtx.fillRect(0, 0, width, height);
+
+                    for (let y = 0; y < height; y += dotSize) {
+                        for (let x = 0; x < width; x += dotSize) {
+                            const idx = (y * width + x) * 4;
+                            const brightness =
+                                (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                            const radius =
+                                ((255 - brightness) / 255) * (dotSize / 2);
+                            if (radius > 0.5) {
+                                state.outputCtx.fillStyle = `rgb(${
+                                    data[idx]
+                                }, ${data[idx + 1]}, ${data[idx + 2]})`;
+                                state.outputCtx.beginPath();
+                                state.outputCtx.arc(
+                                    x + dotSize / 2,
+                                    y + dotSize / 2,
+                                    radius,
+                                    0,
+                                    Math.PI * 2,
+                                );
+                                state.outputCtx.fill();
+                            }
+                        }
+                    }
+                }
+
+                function renderStipple(imageData) {
+                    const data = imageData.data;
+                    const width = imageData.width,
+                        height = imageData.height;
+
+                    const isAdaptive =
+                        document.getElementById("stippleAdaptive")?.checked ||
+                        false;
+                    const manualDotSize = parseInt(
+                        document.getElementById("stippleDotSize")?.value || 2,
+                    );
+                    const spacing = parseInt(
+                        document.getElementById("stippleSpacing")?.value || 4,
+                    );
+                    const density =
+                        parseInt(
+                            document.getElementById("stippleDensity")?.value ||
+                                100,
+                        ) / 100;
+
+                    state.outputCtx.fillStyle = "#ffffff";
+                    state.outputCtx.fillRect(0, 0, width, height);
+
+                    for (let y = 0; y < height; y += spacing) {
+                        for (let x = 0; x < width; x += spacing) {
+                            const idx = (y * width + x) * 4;
+                            const brightness =
+                                (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                            const probability =
+                                ((255 - brightness) / 255) * density;
+
+                            if (Math.random() < probability) {
+                                // Calculate adaptive dot size based on brightness
+                                let dotSize;
+                                if (isAdaptive) {
+                                    // Darker areas get larger dots, lighter areas get smaller dots
+                                    const normalizedBrightness =
+                                        brightness / 255;
+                                    const minDot = 0.5;
+                                    const maxDot = spacing * 0.6;
+                                    dotSize =
+                                        minDot +
+                                        (1 - normalizedBrightness) *
+                                            (maxDot - minDot);
+                                } else {
+                                    dotSize = manualDotSize;
+                                }
+
+                                state.outputCtx.fillStyle = `rgb(${
+                                    data[idx]
+                                }, ${data[idx + 1]}, ${data[idx + 2]})`;
+
+                                // Draw circular dots for more organic look
+                                state.outputCtx.beginPath();
+                                state.outputCtx.arc(
+                                    x + Math.random() * spacing - spacing / 2,
+                                    y + Math.random() * spacing - spacing / 2,
+                                    dotSize / 2,
+                                    0,
+                                    Math.PI * 2,
+                                );
+                                state.outputCtx.fill();
+                            }
+                        }
+                    }
+                }
+
+                function renderASCII(imageData) {
+                    const data = imageData.data;
+                    const width = imageData.width,
+                        height = imageData.height;
+                    let charset =
+                        CHAR_SETS[state.settings.charSet] || CHAR_SETS.standard;
+                    let ascii = "";
+                    const fontSize = state.settings.fontSize;
+                    const stepX = Math.max(1, Math.floor(fontSize * 0.6));
+                    const stepY = fontSize;
+
+                    for (let y = 0; y < height; y += stepY) {
+                        for (let x = 0; x < width; x += stepX) {
+                            const idx = (y * width + x) * 4;
+                            const brightness =
+                                (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                            const charIndex = Math.floor(
+                                (brightness / 255) * (charset.length - 1),
+                            );
+                            ascii += charset[charset.length - 1 - charIndex];
+                        }
+                        ascii += "\n";
+                    }
+
+                    const output = document.getElementById("asciiOutput");
+                    output.textContent = ascii;
+                    output.style.fontSize = fontSize + "px";
+                    output.style.lineHeight = fontSize + "px";
+                }
+
+                function downloadImage() {
+                    if (state.settings.outputMode === "ascii") {
+                        const ascii =
+                            document.getElementById("asciiOutput").textContent;
+                        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{background:#000;color:#0f0;font-family:'Courier New',monospace;line-height:1;white-space:pre;padding:20px;}</style></head><body>${ascii}</body></html>`;
+                        const blob = new Blob([html], { type: "text/html" });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = "pxl8-ascii.html";
+                        a.click();
+                        URL.revokeObjectURL(url);
+                    } else {
+                        state.outputCanvas.toBlob((blob) => {
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = "pxl8-dithered.png";
+                            a.click();
+                            URL.revokeObjectURL(url);
+                        });
+                    }
+                }
+
+                function downloadText() {
+                    const ascii =
+                        document.getElementById("asciiOutput").textContent;
+                    const blob = new Blob([ascii], { type: "text/plain" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "pxl8-ascii.txt";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+
+                // Snake game loading animation
+                let snakeInterval = null;
+                const snakeGrid = 15; // 15x15 grid
+                let snakeBody = [
+                    [7, 7],
+                    [7, 6],
+                    [7, 5],
+                ];
+                let snakeDir = [0, 1]; // moving right
+                let food = [7, 12];
+
+                function showLoading(show) {
+                    const spinner = document.getElementById("loadingSpinner");
+                    spinner.style.display = show ? "block" : "none";
+
+                    if (show) {
+                        // Reset snake
+                        snakeBody = [
+                            [7, 7],
+                            [7, 6],
+                            [7, 5],
+                        ];
+                        snakeDir = [0, 1];
+                        food = [
+                            Math.floor(Math.random() * snakeGrid),
+                            Math.floor(Math.random() * snakeGrid),
+                        ];
+
+                        // Start snake animation
+                        snakeInterval = setInterval(updateSnake, 150);
+                    } else {
+                        // Stop snake animation
+                        if (snakeInterval) {
+                            clearInterval(snakeInterval);
+                            snakeInterval = null;
+                        }
+                    }
+                }
+
+                function updateSnake() {
+                    // Move snake
+                    const head = snakeBody[0];
+                    const newHead = [
+                        (head[0] + snakeDir[0] + snakeGrid) % snakeGrid,
+                        (head[1] + snakeDir[1] + snakeGrid) % snakeGrid,
+                    ];
+
+                    // Check if eating food
+                    if (newHead[0] === food[0] && newHead[1] === food[1]) {
+                        snakeBody.unshift(newHead);
+                        // Generate new food
+                        food = [
+                            Math.floor(Math.random() * snakeGrid),
+                            Math.floor(Math.random() * snakeGrid),
+                        ];
+                        // Keep snake length reasonable
+                        if (snakeBody.length > 8) {
+                            snakeBody.pop();
+                        }
+                    } else {
+                        snakeBody.unshift(newHead);
+                        snakeBody.pop();
+                    }
+
+                    // Randomly change direction
+                    if (Math.random() < 0.3) {
+                        const dirs = [
+                            [0, 1],
+                            [1, 0],
+                            [0, -1],
+                            [-1, 0],
+                        ];
+                        snakeDir =
+                            dirs[Math.floor(Math.random() * dirs.length)];
+                    }
+
+                    renderSnake();
+                }
+
+                function renderSnake() {
+                    const game = document.getElementById("snakeGame");
+                    let grid = Array(snakeGrid)
+                        .fill()
+                        .map(() => Array(snakeGrid).fill(" "));
+
+                    // Draw border
+                    for (let i = 0; i < snakeGrid; i++) {
+                        grid[0][i] = "─";
+                        grid[snakeGrid - 1][i] = "─";
+                        grid[i][0] = "│";
+                        grid[i][snakeGrid - 1] = "│";
+                    }
+                    grid[0][0] = "┌";
+                    grid[0][snakeGrid - 1] = "┐";
+                    grid[snakeGrid - 1][0] = "└";
+                    grid[snakeGrid - 1][snakeGrid - 1] = "┘";
+
+                    // Draw food
+                    if (
+                        food[0] > 0 &&
+                        food[0] < snakeGrid - 1 &&
+                        food[1] > 0 &&
+                        food[1] < snakeGrid - 1
+                    ) {
+                        grid[food[0]][food[1]] = "◆";
+                    }
+
+                    // Draw snake
+                    for (let i = 0; i < snakeBody.length; i++) {
+                        const [y, x] = snakeBody[i];
+                        if (
+                            y > 0 &&
+                            y < snakeGrid - 1 &&
+                            x > 0 &&
+                            x < snakeGrid - 1
+                        ) {
+                            grid[y][x] = i === 0 ? "█" : "▓";
+                        }
+                    }
+
+                    game.textContent = grid
+                        .map((row) => row.join(""))
+                        .join("\n");
+                }
+
+                window.addEventListener("DOMContentLoaded", init);
+            </script>
+        </div>
+        <!-- .page-wrapper -->
+    </body>
+</html>
